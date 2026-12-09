@@ -4,9 +4,94 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cron helper</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 1.5rem auto; padding: 0 1rem; line-height: 1.4; }
+    input { font: inherit; width: 100%; box-sizing: border-box; padding: 0.5rem; margin: 0.25rem 0 0.75rem; }
+    button { font: inherit; padding: 0.5rem 1rem; }
+    .examples button { margin: 0.2rem 0.2rem 0.2rem 0; font-family: monospace; }
+    .hint { color: #555; font-size: 0.9rem; }
+    #error { color: #b00020; font-weight: bold; }
+    #runs li { font-family: monospace; }
+  </style>
 </head>
 <body>
   <h1>Cron helper</h1>
-  <p>Coming soon.</p>
+
+  <form id="form">
+    <label for="expr">Cron line (five fields: minute, hour, day of month, month, day of week)</label>
+    <input id="expr" type="text" value="0 9 * * 1-5" spellcheck="false" autocomplete="off">
+
+    <label for="from">Start from (optional, typed times are UTC; blank means now)</label>
+    <input id="from" type="datetime-local">
+
+    <button type="submit">Explain</button>
+  </form>
+
+  <p class="examples hint">Try:
+    <button type="button" data-expr="0 9 * * 1-5">0 9 * * 1-5</button>
+    <button type="button" data-expr="*/15 * * * *">*/15 * * * *</button>
+    <button type="button" data-expr="30 2 * * 0">30 2 * * 0</button>
+    <button type="button" data-expr="0 0 1,15 * *">0 0 1,15 * *</button>
+    <button type="button" data-expr="0 0 30 2 *">0 0 30 2 *</button>
+    <button type="button" data-expr="61 * * * *">61 * * * *</button>
+  </p>
+
+  <p id="error" role="alert"></p>
+  <p id="meaning"></p>
+
+  <h2 id="runs-heading" hidden>Next 5 run times (UTC)</h2>
+  <ol id="runs"></ol>
+
+  <script type="module">
+    import { nextRuns, describe } from "./src/cron.js";
+
+    const expr = document.getElementById("expr");
+    const from = document.getElementById("from");
+    const error = document.getElementById("error");
+    const meaning = document.getElementById("meaning");
+    const runsHeading = document.getElementById("runs-heading");
+    const runsList = document.getElementById("runs");
+
+    // A typed start time is UTC, so add the "Z" that makes the browser read it that way.
+    function startTime() {
+      if (!from.value) return new Date().toISOString();
+      const seconds = from.value.length === 16 ? ":00" : "";
+      return `${from.value}${seconds}Z`;
+    }
+
+    function show() {
+      error.textContent = "";
+      meaning.textContent = "";
+      runsList.replaceChildren();
+      runsHeading.hidden = true;
+      try {
+        meaning.textContent = describe(expr.value);
+        const runs = nextRuns(expr.value, startTime(), 5);
+        if (runs.length === 0) return;
+        runsHeading.hidden = false;
+        for (const run of runs) {
+          const item = document.createElement("li");
+          item.textContent = `${run.replace("T", " ").slice(0, 16)} UTC`;
+          runsList.append(item);
+        }
+      } catch (problem) {
+        error.textContent = problem.message;
+      }
+    }
+
+    document.getElementById("form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      show();
+    });
+
+    for (const button of document.querySelectorAll("[data-expr]")) {
+      button.addEventListener("click", () => {
+        expr.value = button.dataset.expr;
+        show();
+      });
+    }
+
+    show();
+  </script>
 </body>
 </html>
