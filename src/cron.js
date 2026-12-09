@@ -62,8 +62,23 @@ export function describe(expression) {
   return sentence;
 }
 
+const SHORTCUTS = {
+  "@yearly": "0 0 1 1 *",
+  "@annually": "0 0 1 1 *",
+  "@monthly": "0 0 1 * *",
+  "@weekly": "0 0 * * 0",
+  "@daily": "0 0 * * *",
+  "@midnight": "0 0 * * *",
+  "@hourly": "0 * * * *",
+};
+
 function parse(expression) {
-  const text = expression.trim();
+  let text = expression.trim();
+  if (text.startsWith("@")) {
+    const shortcut = SHORTCUTS[text.toLowerCase()];
+    if (!shortcut) throw new Error(`"${text}" is not a supported shortcut. Try @hourly, @daily, @weekly, @monthly or @yearly.`);
+    text = shortcut;
+  }
   const parts = text === "" ? [] : text.split(/\s+/);
   if (parts.length !== 5) {
     throw new Error(

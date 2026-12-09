@@ -98,3 +98,31 @@ test("describe gives a plain sentence", () => {
 test("describe says when a line will never run", () => {
   assert.match(describe("0 0 30 2 *"), /will never run/);
 });
+
+test("month and weekday names work in any letter case, in ranges and lists", () => {
+  assert.equal(describe("0 9 * * MON-FRI"), "At 09:00 on Monday through Friday");
+  assert.equal(describe("0 9 * * sat,SUN"), "At 09:00 on Sunday and Saturday");
+  assert.equal(describe("0 9 * Jan-Mar *"), "At 09:00 in January through March");
+  assert.deepEqual(nextRuns("0 0 * dec SUN", "2026-12-01T00:00:00Z", 1), ["2026-12-06T00:00:00.000Z"]);
+});
+
+test("7 and 0 both mean Sunday", () => {
+  assert.deepEqual(nextRuns("0 0 * * 0", "2026-03-06T12:00:00Z", 1), nextRuns("0 0 * * 7", "2026-03-06T12:00:00Z", 1));
+});
+
+test("shortcuts expand to their five-field lines", () => {
+  const from = "2026-03-06T12:30:00Z";
+  assert.deepEqual(nextRuns("@hourly", from, 1), ["2026-03-06T13:00:00.000Z"]);
+  assert.deepEqual(nextRuns("@daily", from, 1), ["2026-03-07T00:00:00.000Z"]);
+  assert.deepEqual(nextRuns("@midnight", from, 1), ["2026-03-07T00:00:00.000Z"]);
+  assert.deepEqual(nextRuns("@weekly", from, 1), ["2026-03-08T00:00:00.000Z"]);
+  assert.deepEqual(nextRuns("@monthly", from, 1), ["2026-04-01T00:00:00.000Z"]);
+  assert.deepEqual(nextRuns("@yearly", from, 1), ["2027-01-01T00:00:00.000Z"]);
+  assert.deepEqual(nextRuns("@annually", from, 1), ["2027-01-01T00:00:00.000Z"]);
+  assert.equal(describe("@daily"), "At 00:00");
+});
+
+test("other lines starting with @ are errors", () => {
+  assert.throws(() => nextRuns("@reboot", "2026-03-06T12:00:00Z", 1), /not a supported shortcut/);
+  assert.throws(() => describe("@every 5m"), /not a supported shortcut/);
+});
